@@ -58,6 +58,7 @@ footer{text-align:center;font-size:13px;color:var(--soft);padding:10px}
 <header>
   <h1>أداة الفريمات</h1>
   <p>ارفع الصور، وتطلع بالفريمات على طول.</p>
+  <small style="position:relative;z-index:1;opacity:.7;font-size:12px">الإصدار 3</small>
 </header>
 <main>
   <section class="card">
@@ -188,7 +189,7 @@ function render(){
   }
   const has=items.length>0;['sAll','sP','sC','del'].forEach(id=>$(id).disabled=!has);
 }
-const isAndroid=/Android/i.test(navigator.userAgent);
+const isAndroid=/Android/i.test(navigator.userAgent)||(navigator.userAgentData&&navigator.userAgentData.platform==='Android')||(/Linux (arm|aarch)/i.test(navigator.platform||'')&&navigator.maxTouchPoints>0);
 const isIOS=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform));
 function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
 async function save(outs){
