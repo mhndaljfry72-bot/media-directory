@@ -48,39 +48,28 @@ footer{text-align:center;font-size:13px;color:var(--soft);padding:10px}
 <body>
 <header>
   <h1>أداة الفريمات</h1>
-  <p>ارفع الصور مرة وحدة، وتطلع جاهزة بفريم المنصة وفريم الشركة، واحفظها على جهازك.</p>
+  <p>ارفع الصور، وتطلع بالفريمات على طول.</p>
 </header>
 <main>
   <section class="card">
     <label class="drop" id="drop">
       <input id="files" type="file" accept="image/*" multiple hidden>
       <b>اضغط هنا لاختيار الصور</b>
-      <span>أو اسحبها وافلتها هنا · تقدر تختار أكثر من صورة</span>
+      <span>تقدر تختار أكثر من صورة</span>
     </label>
-    <div class="opts">
-      <span style="flex:1;min-width:220px">الأداة تقرأ كل صورة وتحطها في الفريم بأحسن شكل تلقائياً، سواء كانت طولية أو مربعة أو عرضية.</span>
-      <button class="btn ghost" id="clear" type="button">مسح الصور</button>
-    </div>
     <div class="status" id="status"></div>
   </section>
 
   <section class="card">
     <h2>فريم المنصة <span class="tag" id="cP">0</span></h2>
-    <p class="hint">أخبار الكهرباء | ليبيا · اضغط على أي صورة لحفظها لوحدها.</p>
     <div class="grid" id="gP"><div class="empty">ما فيش صور لحد الآن.</div></div>
   </section>
 
   <section class="card">
     <h2>فريم الشركة <span class="tag" id="cC">0</span></h2>
-    <p class="hint">الشركة العامة للكهرباء · اضغط على أي صورة لحفظها لوحدها.</p>
     <div class="grid" id="gC"><div class="empty">ما فيش صور لحد الآن.</div></div>
   </section>
 
-  <section class="card">
-    <h2>الفريمات المستخدمة</h2>
-    <div class="frameprev" id="fprev"></div>
-  </section>
-  <footer>كل المعالجة تتم على جهازك، والصور ما تترفعش لأي مكان.</footer>
 </main>
 <div class="save">
   <div class="row">
@@ -99,8 +88,6 @@ const items=[]; // {base, P:{blob,url}, C:{blob,url}}
 function loadImg(src){return new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src+'?v=1'})}
 async function loadFrames(){
   for(const k in FRAMES){FRAMES[k].L=await loadImg(FRAMES[k].land)}
-  const fp=$('fprev');fp.innerHTML='';
-  for(const k in FRAMES){const im=FRAMES[k].L;if(!im)continue;const f=document.createElement('figure');f.innerHTML=`<img src="${im.src}"><div>فريم ال${FRAMES[k].name==='منصة'?'منصة':'شركة'}</div>`;fp.appendChild(f)}
 }
 async function decode(file){
   try{return await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){
@@ -169,6 +156,7 @@ function compose(photo,frame,al){
 function pickFrame(k){return FRAMES[k].L}
 async function addFiles(list){
   const files=[...list].filter(f=>f.type.startsWith('image/'));if(!files.length)return;
+  items.forEach(i=>['P','C'].forEach(k=>i[k]&&URL.revokeObjectURL(i[k].url)));items.length=0;render();
   let n=0;
   for(const f of files){
     n++;$('status').textContent=`جاري تجهيز الصور… ${n} من ${files.length}`;
@@ -179,7 +167,7 @@ async function addFiles(list){
     if(photo.close)photo.close();
     items.push(it);render();
   }
-  $('status').textContent=`جاهزة: ${items.length} صورة بكل فريم.`;
+  $('status').textContent=`جاهزة: ${items.length} صورة.`;
 }
 function render(){
   for(const k of ['P','C']){
@@ -211,8 +199,7 @@ async function save(outs){
 $('sAll').onclick=()=>save(items.flatMap(i=>[i.P,i.C].filter(Boolean)));
 $('sP').onclick=()=>save(items.map(i=>i.P).filter(Boolean));
 $('sC').onclick=()=>save(items.map(i=>i.C).filter(Boolean));
-$('clear').onclick=()=>{items.forEach(i=>['P','C'].forEach(k=>i[k]&&URL.revokeObjectURL(i[k].url)));items.length=0;render();$('status').textContent='';$('files').value=''};
-$('files').onchange=e=>addFiles(e.target.files);
+$('files').onchange=async e=>{await addFiles(e.target.files);e.target.value=''};
 const dr=$('drop');['dragenter','dragover'].forEach(ev=>dr.addEventListener(ev,e=>{e.preventDefault();dr.classList.add('over')}));
 ['dragleave','drop'].forEach(ev=>dr.addEventListener(ev,e=>{e.preventDefault();dr.classList.remove('over')}));
 dr.addEventListener('drop',e=>addFiles(e.dataTransfer.files));
