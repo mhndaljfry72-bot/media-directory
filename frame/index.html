@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>أداة الفريمات – أخبار الكهرباء</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700;800;900&display=swap" rel="stylesheet">
+<script src="jszip.min.js"></script>
+<style>
+:root{--blue:#1A4697;--red:#EA2128;--ink:#14181F;--soft:#5B6372;--bg:#F2F3F6;--card:#fff;--line:#E1E5EC}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Tajawal,system-ui,sans-serif}
+header{background:var(--blue);color:#fff;padding:22px 18px 26px;position:relative;overflow:hidden}
+header::after{content:"";position:absolute;left:-40px;bottom:-30px;width:260px;height:90px;background:var(--red);transform:skewY(-12deg)}
+header h1{margin:0;font-size:28px;font-weight:900}
+header p{margin:6px 0 0;font-size:15.5px;font-weight:600;opacity:.92;max-width:640px;position:relative;z-index:1}
+main{max-width:1100px;margin:0 auto;padding:18px 14px 60px}
+.card{background:var(--card);border-radius:18px;padding:18px;margin-bottom:16px;box-shadow:0 1px 3px rgba(20,24,31,.06)}
+.drop{display:block;border:2.5px dashed #b7c2d6;border-radius:16px;padding:28px 14px;text-align:center;cursor:pointer;transition:.15s}
+.drop.over{border-color:var(--blue);background:#eef3fc}
+.drop b{display:block;font-size:20px;font-weight:900;color:var(--blue)}
+.drop span{font-size:15px;color:var(--soft);font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{border:0;border-radius:12px;padding:12px 16px;font:800 16px Tajawal,sans-serif;cursor:pointer;color:#fff;background:var(--blue)}
+.btn.red{background:var(--red)}.btn.ghost{background:#E8ECF4;color:var(--blue)}
+.btn:disabled{opacity:.45;cursor:default}
+.opts{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:15px;font-weight:700;color:var(--soft)}
+.opts select{font:700 15px Tajawal,sans-serif;padding:4px 8px;border-radius:8px;border:1px solid var(--line)}
+h2{margin:0 0 4px;font-size:21px;font-weight:900;color:var(--blue);display:flex;align-items:center;gap:8px}
+h2 .tag{font-size:13px;background:var(--red);color:#fff;border-radius:20px;padding:1px 10px}
+.hint{margin:0 0 12px;font-size:14px;color:var(--soft);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.item{position:relative;border-radius:12px;overflow:hidden;background:#dfe4ec;aspect-ratio:3/2;cursor:pointer}
+.item img{width:100%;height:100%;object-fit:cover;display:block}
+.item .dl{position:absolute;left:6px;bottom:6px;background:rgba(20,24,31,.72);color:#fff;font-size:12.5px;font-weight:800;border-radius:8px;padding:2px 8px}
+.empty{color:var(--soft);font-size:15px;font-weight:600;padding:14px 4px}
+.status{font-size:15px;font-weight:800;color:var(--blue);min-height:24px;margin-top:10px}
+.save{position:sticky;bottom:0;z-index:5;background:#fff;border-top:1px solid var(--line);padding:12px 14px;box-shadow:0 -4px 14px rgba(20,24,31,.08)}
+.save .row{max-width:1100px;margin:0 auto;justify-content:center}
+.frameprev{display:flex;gap:12px;flex-wrap:wrap}
+.frameprev figure{margin:0;text-align:center;font-size:13px;font-weight:700;color:var(--soft)}
+.frameprev img{height:70px;border-radius:8px;background:repeating-conic-gradient(#e7eaf0 0 25%,#fff 0 50%) 0/14px 14px;display:block}
+footer{text-align:center;font-size:13px;color:var(--soft);padding:10px}
+</style>
+</head>
+<body>
+<header>
+  <h1>أداة الفريمات</h1>
+  <p>ارفع الصور مرة وحدة، وتطلع جاهزة بفريم المنصة وفريم الشركة، واحفظها على جهازك.</p>
+</header>
+<main>
+  <section class="card">
+    <label class="drop" id="drop">
+      <input id="files" type="file" accept="image/*" multiple hidden>
+      <b>اضغط هنا لاختيار الصور</b>
+      <span>أو اسحبها وافلتها هنا · تقدر تختار أكثر من صورة</span>
+    </label>
+    <div class="opts">
+      <label>مكان القص للصور الطولية أو المربعة:
+        <select id="align"><option value="0.5">الوسط</option><option value="0.25">فوق</option><option value="0.75">تحت</option></select>
+      </label>
+      <button class="btn ghost" id="clear" type="button">مسح الصور</button>
+    </div>
+    <div class="status" id="status"></div>
+  </section>
+
+  <section class="card">
+    <h2>فريم المنصة <span class="tag" id="cP">0</span></h2>
+    <p class="hint">أخبار الكهرباء | ليبيا · اضغط على أي صورة لحفظها لوحدها.</p>
+    <div class="grid" id="gP"><div class="empty">ما فيش صور لحد الآن.</div></div>
+  </section>
+
+  <section class="card">
+    <h2>فريم الشركة <span class="tag" id="cC">0</span></h2>
+    <p class="hint">الشركة العامة للكهرباء · اضغط على أي صورة لحفظها لوحدها.</p>
+    <div class="grid" id="gC"><div class="empty">ما فيش صور لحد الآن.</div></div>
+  </section>
+
+  <section class="card">
+    <h2>الفريمات المستخدمة</h2>
+    <div class="frameprev" id="fprev"></div>
+  </section>
+  <footer>كل المعالجة تتم على جهازك، والصور ما تترفعش لأي مكان.</footer>
+</main>
+<div class="save">
+  <div class="row">
+    <button class="btn red" id="sAll" disabled>حفظ الكل (منصة + شركة)</button>
+    <button class="btn" id="sP" disabled>حفظ المنصة فقط</button>
+    <button class="btn" id="sC" disabled>حفظ الشركة فقط</button>
+  </div>
+</div>
+<script>
+const FRAMES={
+  P:{name:'منصة',land:'frames/platform.png'},
+  C:{name:'شركة',land:'frames/company.png'}
+};
+const $=id=>document.getElementById(id);
+const items=[]; // {base, P:{blob,url}, C:{blob,url}}
+function loadImg(src){return new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src+'?v=1'})}
+async function loadFrames(){
+  for(const k in FRAMES){FRAMES[k].L=await loadImg(FRAMES[k].land)}
+  const fp=$('fprev');fp.innerHTML='';
+  for(const k in FRAMES){const im=FRAMES[k].L;if(!im)continue;const f=document.createElement('figure');f.innerHTML=`<img src="${im.src}"><div>فريم ال${FRAMES[k].name==='منصة'?'منصة':'شركة'}</div>`;fp.appendChild(f)}
+}
+async function decode(file){
+  try{return await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){
+    const url=URL.createObjectURL(file);const im=await loadImg(url);return im}
+}
+function compose(photo,frame,align){
+  const W=frame.naturalWidth,H=frame.naturalHeight;
+  const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+  g.imageSmoothingQuality='high';
+  const pw=photo.width,ph=photo.height;const s=Math.max(W/pw,H/ph);
+  const dw=pw*s,dh=ph*s;const dx=(W-dw)/2;const dy=(H-dh)*align;
+  g.fillStyle='#fff';g.fillRect(0,0,W,H);
+  g.drawImage(photo,dx,dy,dw,dh);g.drawImage(frame,0,0,W,H);
+  return new Promise(r=>c.toBlob(b=>r(b),'image/jpeg',0.95));
+}
+function pickFrame(k){return FRAMES[k].L}
+async function addFiles(list){
+  const files=[...list].filter(f=>f.type.startsWith('image/'));if(!files.length)return;
+  const align=parseFloat($('align').value);
+  let n=0;
+  for(const f of files){
+    n++;$('status').textContent=`جاري تجهيز الصور… ${n} من ${files.length}`;
+    const photo=await decode(f);if(!photo)continue;
+    const base=f.name.replace(/\.[^.]+$/,'');const it={base,file:f};
+    for(const k of ['P','C']){const fr=pickFrame(k,photo);if(!fr)continue;const b=await compose(photo,fr,align);it[k]={blob:b,url:URL.createObjectURL(b),name:`${base} - ${FRAMES[k].name}.jpg`}}
+    if(photo.close)photo.close();
+    items.push(it);render();
+  }
+  $('status').textContent=`جاهزة: ${items.length} صورة بكل فريم.`;
+}
+function render(){
+  for(const k of ['P','C']){
+    const g=$('g'+k);g.innerHTML='';
+    const list=items.filter(i=>i[k]);
+    if(!list.length){g.innerHTML='<div class="empty">ما فيش صور لحد الآن.</div>'}
+    for(const it of list){const d=document.createElement('div');d.className='item';d.innerHTML=`<img src="${it[k].url}" alt=""><span class="dl">حفظ</span>`;d.onclick=()=>save([it[k]]);g.appendChild(d)}
+    $('c'+k).textContent=list.length;
+  }
+  const has=items.length>0;['sAll','sP','sC'].forEach(id=>$(id).disabled=!has);
+}
+const isMobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform));
+function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+async function save(outs){
+  if(!outs.length)return;
+  const files=outs.map(o=>new File([o.blob],o.name,{type:'image/jpeg'}));
+  if(isMobile&&navigator.canShare&&navigator.canShare({files})){
+    try{await navigator.share({files});return}catch(e){if(e.name==='AbortError')return}
+  }
+  if(files.length===1){dl(files[0],files[0].name);return}
+  if(window.JSZip){
+    $('status').textContent='جاري تجهيز ملف ZIP…';
+    const z=new JSZip();const used={};
+    outs.forEach(o=>{let nm=o.name;if(used[nm]){used[nm]++;nm=nm.replace(/\.jpg$/,` (${used[nm]}).jpg`)}else used[nm]=1;z.file(nm,o.blob)});
+    const b=await z.generateAsync({type:'blob'});dl(b,'صور بالفريم.zip');$('status').textContent=`تم حفظ ${outs.length} صورة في ملف ZIP.`;return;
+  }
+  for(const f of files){dl(f,f.name);await new Promise(r=>setTimeout(r,350))}
+}
+$('sAll').onclick=()=>save(items.flatMap(i=>[i.P,i.C].filter(Boolean)));
+$('sP').onclick=()=>save(items.map(i=>i.P).filter(Boolean));
+$('sC').onclick=()=>save(items.map(i=>i.C).filter(Boolean));
+$('clear').onclick=()=>{items.forEach(i=>['P','C'].forEach(k=>i[k]&&URL.revokeObjectURL(i[k].url)));items.length=0;render();$('status').textContent='';$('files').value=''};
+$('files').onchange=e=>addFiles(e.target.files);
+const dr=$('drop');['dragenter','dragover'].forEach(ev=>dr.addEventListener(ev,e=>{e.preventDefault();dr.classList.add('over')}));
+['dragleave','drop'].forEach(ev=>dr.addEventListener(ev,e=>{e.preventDefault();dr.classList.remove('over')}));
+dr.addEventListener('drop',e=>addFiles(e.dataTransfer.files));
+$('align').onchange=async()=>{if(!items.length)return;const files=items.map(i=>i.file);$('clear').onclick();await addFiles(files)};
+loadFrames();
+</script>
+</body>
+</html>
