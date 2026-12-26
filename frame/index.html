@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>أداة الفريمات – أخبار الكهرباء</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700;800;900&display=swap" rel="stylesheet">
 <script src="jszip.min.js"></script>
 <style>
+@font-face{font-family:Th;src:url(fonts/th-Medium.woff) format('woff');font-weight:500;font-display:swap}
+@font-face{font-family:Th;src:url(fonts/th-Bold.woff) format('woff');font-weight:600 700;font-display:swap}
+@font-face{font-family:Th;src:url(fonts/th-Black.woff) format('woff');font-weight:800 900;font-display:swap}
 :root{--blue:#1A4697;--red:#EA2128;--ink:#14181F;--soft:#5B6372;--bg:#F2F3F6;--card:#fff;--line:#E1E5EC}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Tajawal,system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Th,system-ui,sans-serif}
 header{background:var(--blue);color:#fff;padding:22px 18px 26px;position:relative;overflow:hidden}
 header::after{content:"";position:absolute;left:-40px;bottom:-30px;width:260px;height:90px;background:var(--red);transform:skewY(-12deg)}
 header h1{margin:0;font-size:28px;font-weight:900}
@@ -22,11 +23,11 @@ main{max-width:1100px;margin:0 auto;padding:18px 14px 60px}
 .drop b{display:block;font-size:20px;font-weight:900;color:var(--blue)}
 .drop span{font-size:15px;color:var(--soft);font-weight:600}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.btn{border:0;border-radius:12px;padding:12px 16px;font:800 16px Tajawal,sans-serif;cursor:pointer;color:#fff;background:var(--blue)}
+.btn{border:0;border-radius:12px;padding:12px 16px;font:800 16px Th,sans-serif;cursor:pointer;color:#fff;background:var(--blue)}
 .btn.red{background:var(--red)}.btn.ghost{background:#E8ECF4;color:var(--blue)}
 .btn:disabled{opacity:.45;cursor:default}
 .opts{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:15px;font-weight:700;color:var(--soft)}
-.opts select{font:700 15px Tajawal,sans-serif;padding:4px 8px;border-radius:8px;border:1px solid var(--line)}
+.opts select{font:700 15px Th,sans-serif;padding:4px 8px;border-radius:8px;border:1px solid var(--line)}
 h2{margin:0 0 4px;font-size:21px;font-weight:900;color:var(--blue);display:flex;align-items:center;gap:8px}
 h2 .tag{font-size:13px;background:var(--red);color:#fff;border-radius:20px;padding:1px 10px}
 .hint{margin:0 0 12px;font-size:14px;color:var(--soft);font-weight:600}
