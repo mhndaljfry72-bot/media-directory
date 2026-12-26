@@ -58,9 +58,7 @@ footer{text-align:center;font-size:13px;color:var(--soft);padding:10px}
       <span>أو اسحبها وافلتها هنا · تقدر تختار أكثر من صورة</span>
     </label>
     <div class="opts">
-      <label>مكان القص للصور الطولية أو المربعة:
-        <select id="align"><option value="0.5">الوسط</option><option value="0.25">فوق</option><option value="0.75">تحت</option></select>
-      </label>
+      <span style="flex:1;min-width:220px">الأداة تقرأ كل صورة وتحطها في الفريم بأحسن شكل تلقائياً، سواء كانت طولية أو مربعة أو عرضية.</span>
       <button class="btn ghost" id="clear" type="button">مسح الصور</button>
     </div>
     <div class="status" id="status"></div>
@@ -108,12 +106,62 @@ async function decode(file){
   try{return await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){
     const url=URL.createObjectURL(file);const im=await loadImg(url);return im}
 }
-function compose(photo,frame,align){
+// ===== قص ذكي: يقرأ الصورة ويختار أهم جزء فيها (الوجوه والناس أولاً) =====
+function analyse(photo){
+  const A=240,k=A/Math.max(photo.width,photo.height);
+  const aw=Math.max(8,Math.round(photo.width*k)),ah=Math.max(8,Math.round(photo.height*k));
+  const c=document.createElement('canvas');c.width=aw;c.height=ah;
+  const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(photo,0,0,aw,ah);
+  const d=g.getImageData(0,0,aw,ah).data,n=aw*ah;
+  const Y=new Float32Array(n),sk=new Float32Array(n),sat=new Float32Array(n);
+  for(let i=0;i<n;i++){const r=d[i*4],gg=d[i*4+1],b=d[i*4+2];const y=.299*r+.587*gg+.114*b;Y[i]=y;
+    const cb=128-.168736*r-.331264*gg+.5*b,cr=128+.5*r-.418688*gg-.081312*b;
+    const mx=Math.max(r,gg,b),mn=Math.min(r,gg,b),st=mx?(mx-mn)/mx:0;sat[i]=st;
+    sk[i]=(cb>=77&&cb<=125&&cr>=138&&cr<=173&&r-gg>=15&&r-b>=30&&b>=0.42*r&&st>=0.15&&st<=0.7&&y>40&&y<235)?1:0}
+  // كثافة لون البشرة (تجمعات = وجوه وأيدي) عبر صورة تكاملية
+  const I=new Float32Array((aw+1)*(ah+1));
+  for(let y=0;y<ah;y++){let row=0;for(let x=0;x<aw;x++){row+=sk[y*aw+x];I[(y+1)*(aw+1)+x+1]=I[y*(aw+1)+x+1]+row}}
+  const R=Math.max(2,Math.round(A/60));
+  const score=new Float32Array(n);
+  for(let y=0;y<ah;y++)for(let x=0;x<aw;x++){
+    const x0=Math.max(0,x-R),x1=Math.min(aw,x+R+1),y0=Math.max(0,y-R),y1=Math.min(ah,y+R+1);
+    const dens=(I[y1*(aw+1)+x1]-I[y0*(aw+1)+x1]-I[y1*(aw+1)+x0]+I[y0*(aw+1)+x0])/((x1-x0)*(y1-y0));
+    const i=y*aw+x;const e=(x<aw-1?Math.abs(Y[i]-Y[i+1]):0)+(y<ah-1?Math.abs(Y[i]-Y[i+aw]):0);
+    score[i]=5*dens*dens+Math.min(1,e/60)+0.2*sat[i]}
+  return {aw,ah,score,canvas:c};
+}
+async function faceBoxes(canvas){
+  try{if(!('FaceDetector' in window))return [];const fd=new FaceDetector({fastMode:true,maxDetectedFaces:12});
+    return (await fd.detect(canvas)).map(f=>f.boundingBox)}catch(e){return []}
+}
+function bestStart(profile,win){
+  const L=profile.length;if(win>=L)return 0.5;
+  const span=L-win;let best=-1,bi=0;const edge=Math.max(1,Math.round(win*0.08));
+  for(let s0=0;s0<=span;s0++){let t=0;
+    for(let j=0;j<win;j++){const w=(j<edge||j>=win-edge)?0.4:1;t+=profile[s0+j]*w}
+    t*=1-0.12*Math.abs(s0/span-0.5)*2;
+    if(t>best){best=t;bi=s0}}
+  return bi/span;
+}
+async function smartAlign(photo,W,H){
+  const pw=photo.width,ph=photo.height,s=Math.max(W/pw,H/ph);
+  const needY=ph*s-H>1,needX=pw*s-W>1;if(!needX&&!needY)return {ax:.5,ay:.5};
+  const {aw,ah,score,canvas}=analyse(photo);
+  const rows=new Float32Array(ah),cols=new Float32Array(aw);
+  for(let y=0;y<ah;y++)for(let x=0;x<aw;x++){const v=score[y*aw+x];rows[y]+=v;cols[x]+=v}
+  const faces=await faceBoxes(canvas);
+  for(const b of faces){const fw=b.width,boost=40;
+    for(let y=Math.max(0,Math.floor(b.y));y<Math.min(ah,Math.ceil(b.y+b.height*1.6));y++)rows[y]+=boost*fw;
+    for(let x=Math.max(0,Math.floor(b.x));x<Math.min(aw,Math.ceil(b.x+b.width));x++)cols[x]+=boost*b.height}
+  if(needY)return {ax:.5,ay:bestStart(rows,Math.round(aw*H/W))};
+  return {ax:bestStart(cols,Math.round(ah*W/H)),ay:.5};
+}
+function compose(photo,frame,al){
   const W=frame.naturalWidth,H=frame.naturalHeight;
   const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
   g.imageSmoothingQuality='high';
   const pw=photo.width,ph=photo.height;const s=Math.max(W/pw,H/ph);
-  const dw=pw*s,dh=ph*s;const dx=(W-dw)/2;const dy=(H-dh)*align;
+  const dw=pw*s,dh=ph*s;const dx=(W-dw)*al.ax;const dy=(H-dh)*al.ay;
   g.fillStyle='#fff';g.fillRect(0,0,W,H);
   g.drawImage(photo,dx,dy,dw,dh);g.drawImage(frame,0,0,W,H);
   return new Promise(r=>c.toBlob(b=>r(b),'image/jpeg',0.95));
@@ -121,13 +169,13 @@ function compose(photo,frame,align){
 function pickFrame(k){return FRAMES[k].L}
 async function addFiles(list){
   const files=[...list].filter(f=>f.type.startsWith('image/'));if(!files.length)return;
-  const align=parseFloat($('align').value);
   let n=0;
   for(const f of files){
     n++;$('status').textContent=`جاري تجهيز الصور… ${n} من ${files.length}`;
     const photo=await decode(f);if(!photo)continue;
     const base=f.name.replace(/\.[^.]+$/,'');const it={base,file:f};
-    for(const k of ['P','C']){const fr=pickFrame(k,photo);if(!fr)continue;const b=await compose(photo,fr,align);it[k]={blob:b,url:URL.createObjectURL(b),name:`${base} - ${FRAMES[k].name}.jpg`}}
+    const F0=FRAMES.P.L||FRAMES.C.L;const al=F0?await smartAlign(photo,F0.naturalWidth,F0.naturalHeight):{ax:.5,ay:.5};it.al=al;
+    for(const k of ['P','C']){const fr=pickFrame(k,photo);if(!fr)continue;const b=await compose(photo,fr,al);it[k]={blob:b,url:URL.createObjectURL(b),name:`${base} - ${FRAMES[k].name}.jpg`}}
     if(photo.close)photo.close();
     items.push(it);render();
   }
@@ -168,7 +216,6 @@ $('files').onchange=e=>addFiles(e.target.files);
 const dr=$('drop');['dragenter','dragover'].forEach(ev=>dr.addEventListener(ev,e=>{e.preventDefault();dr.classList.add('over')}));
 ['dragleave','drop'].forEach(ev=>dr.addEventListener(ev,e=>{e.preventDefault();dr.classList.remove('over')}));
 dr.addEventListener('drop',e=>addFiles(e.dataTransfer.files));
-$('align').onchange=async()=>{if(!items.length)return;const files=items.map(i=>i.file);$('clear').onclick();await addFiles(files)};
 loadFrames();
 </script>
 </body>
