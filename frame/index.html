@@ -188,13 +188,20 @@ function render(){
   }
   const has=items.length>0;['sAll','sP','sC','del'].forEach(id=>$(id).disabled=!has);
 }
-const isMobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform));
+const isAndroid=/Android/i.test(navigator.userAgent);
+const isIOS=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform));
 function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
 async function save(outs){
   if(!outs.length)return;
   const files=outs.map(o=>new File([o.blob],o.name,{type:'image/jpeg'}));
-  if(isMobile&&navigator.canShare&&navigator.canShare({files})){
+  // آيفون: قائمة المشاركة ← «حفظ الصور» في الاستوديو
+  if(isIOS&&navigator.canShare&&navigator.canShare({files})){
     try{await navigator.share({files});return}catch(e){if(e.name==='AbortError')return}
+  }
+  // أندرويد: تنزيل كل صورة مباشرة ← تظهر في الاستوديو (ألبوم التنزيلات)
+  if(isAndroid){
+    for(let i=0;i<files.length;i++){$('status').textContent=`جاري الحفظ… ${i+1} من ${files.length}`;dl(files[i],files[i].name);await new Promise(r=>setTimeout(r,600))}
+    $('status').textContent=`تم حفظ ${files.length} صورة في الاستوديو (ألبوم التنزيلات Download).`;return;
   }
   if(files.length===1){dl(files[0],files[0].name);return}
   if(window.JSZip){
