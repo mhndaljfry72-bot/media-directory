@@ -62,7 +62,7 @@ canvas.drag{cursor:grabbing}
 <header>
   <h1>أداة التصميم</h1>
   <p>ارفع الصورة واكتب العنوان، والتصميم يطلع جاهز.</p>
-  <div class="by"><b>مهند الجعفري</b> <span>· الإصدار 1</span></div>
+  <div class="by"><b>مهند الجعفري</b> <span>· الإصدار 2</span></div>
 </header>
 <main>
   <section class="card">
@@ -105,9 +105,9 @@ canvas.drag{cursor:grabbing}
 const $=id=>document.getElementById(id);
 // ===== إعدادات التصميمين (مقاسة من التصاميم الأصلية) =====
 const TPL={
-  P:{name:'منصة',overlay:'templates/platform.png?v=1',W:1200,H:806,bg:'#f4f4f4',box:{x:56,y:0,w:1144,h:447},
+  P:{name:'منصة',overlay:'templates/platform@2x.png?v=2',W:1200,H:806,bg:'#f4f4f4',box:{x:56,y:0,w:1144,h:447},
      text:{size:39,color:'#121D33',right:1023,base:536,gap:58,width:945,justify:false}},
-  C:{name:'شركة',overlay:'templates/company.png?v=1',W:1500,H:1002,bg:'#f3f3f3',box:{x:42,y:0,w:1419,h:556},
+  C:{name:'شركة',overlay:'templates/company@2x.png?v=2',W:1500,H:1002,bg:'#f3f3f3',box:{x:42,y:0,w:1419,h:556},
      text:{size:52.5,color:'#0E1D39',right:1300,base:661,gap:72,width:1190,justify:true}}
 };
 let photo=null;            // الصورة (نسخة عمل)
@@ -219,8 +219,9 @@ function drawText(ctx,k,text){
 
 // ===== الرسم =====
 const CTX={P:$('cvP').getContext('2d'),C:$('cvC').getContext('2d')};
-function render(k){
-  const t=TPL[k],ctx=CTX[k],b=t.box;ctx.imageSmoothingQuality='high';
+const OUT=2; // الحفظ بضعف المقاس (دقة أعلى)
+function render(k,ctx=CTX[k],S=1){
+  const t=TPL[k],b=t.box;ctx.setTransform(S,0,0,S,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
   ctx.fillStyle=t.bg;ctx.fillRect(0,0,t.W,t.H);
   if(photo){const [dw,dh]=dims(k),st=ST[k];ctx.save();ctx.beginPath();ctx.rect(b.x,b.y,b.w,b.h);ctx.clip();ctx.drawImage(photo,b.x+st.ox,b.y+st.oy,dw,dh);ctx.restore()}
   else{ctx.fillStyle='#dfe4ec';ctx.fillRect(b.x,b.y,b.w,b.h);ctx.fillStyle='#9aa6ba';ctx.font=`800 ${Math.round(b.h*0.09)}px Th`;ctx.textAlign='center';ctx.direction='rtl';
@@ -233,7 +234,7 @@ let raf=0;function renderAll(){if(raf)return;raf=requestAnimationFrame(()=>{raf=
 // ===== رفع الصورة =====
 async function decode(file){
   let bmp;try{bmp=await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){const u=URL.createObjectURL(file);bmp=await loadImg(u)}
-  if(!bmp)return null;const MAX=3200,s=Math.min(1,MAX/Math.max(bmp.width,bmp.height));
+  if(!bmp)return null;const MAX=4096,s=Math.min(1,MAX/Math.max(bmp.width,bmp.height));
   if(s===1)return bmp;
   const c=document.createElement('canvas');c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);
   const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(bmp,0,0,c.width,c.height);if(bmp.close)bmp.close();return c;
@@ -271,7 +272,8 @@ for(const k of ['P','C']){
 const isAndroid=/Android/i.test(navigator.userAgent)||(navigator.userAgentData&&navigator.userAgentData.platform==='Android')||(/Linux (arm|aarch)/i.test(navigator.platform||'')&&navigator.maxTouchPoints>0);
 const isIOS=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform));
 function baseName(){const t=$('title').value.replace(/[\\/:*?"<>|\n\r]+/g,' ').trim().split(/\s+/).slice(0,6).join(' ');return t||'تصميم'}
-function blobOf(k){return new Promise(r=>{render(k);$('cv'+k).toBlob(b=>r(b),'image/jpeg',0.95)})}
+function blobOf(k){return new Promise(r=>{const t=TPL[k],c=document.createElement('canvas');c.width=t.W*OUT;c.height=t.H*OUT;
+  render(k,c.getContext('2d'),OUT);c.toBlob(b=>r(b),'image/jpeg',0.93)})}
 function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
 async function save(keys){
   if(!photo)return;const files=[];
