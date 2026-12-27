@@ -62,7 +62,7 @@ canvas.drag{cursor:grabbing}
 <header>
   <h1>أداة التصميم</h1>
   <p>ارفع الصورة واكتب العنوان، والتصميم يطلع جاهز.</p>
-  <div class="by"><b>مهند الجعفري</b> <span>· الإصدار 2</span></div>
+  <div class="by"><b>مهند الجعفري</b> <span>· الإصدار 3</span></div>
 </header>
 <main>
   <section class="card">
@@ -82,14 +82,14 @@ canvas.drag{cursor:grabbing}
   <section class="card">
     <h2><span class="num">3</span> تصميم المنصة</h2>
     <div class="wrap"><canvas id="cvP" width="1200" height="806"></canvas></div>
-    <div class="tools"><span>تكبير</span><input type="range" id="zP" min="100" max="300" value="100"><button class="mini" id="rP" type="button">توسيط</button></div>
+    <div class="tools"><span>الحجم</span><input type="range" id="zP" min="30" max="300" value="100"><button class="mini" id="fP" type="button">كاملة</button><button class="mini" id="rP" type="button">توسيط</button></div>
   </section>
 
   <section class="card">
     <h2><span class="num">3</span> تصميم الشركة</h2>
     <div class="wrap"><canvas id="cvC" width="1500" height="1002"></canvas></div>
-    <div class="tools"><span>تكبير</span><input type="range" id="zC" min="100" max="300" value="100"><button class="mini" id="rC" type="button">توسيط</button></div>
-    <p class="hint">اسحب الصورة بإصبعك لتحريكها، وكبّرها من الشريط.</p>
+    <div class="tools"><span>الحجم</span><input type="range" id="zC" min="30" max="300" value="100"><button class="mini" id="fC" type="button">كاملة</button><button class="mini" id="rC" type="button">توسيط</button></div>
+    <p class="hint">اسحب الصورة بإصبعك لتحريكها، وصغّرها أو كبّرها من الشريط. زر «كاملة» يبيّن الصورة كلها بدون قص.</p>
   </section>
   <div class="status" id="status"></div>
 </main>
@@ -105,12 +105,19 @@ canvas.drag{cursor:grabbing}
 const $=id=>document.getElementById(id);
 // ===== إعدادات التصميمين (مقاسة من التصاميم الأصلية) =====
 const TPL={
-  P:{name:'منصة',overlay:'templates/platform@2x.png?v=2',W:1200,H:806,bg:'#f4f4f4',box:{x:56,y:0,w:1144,h:447},
+  P:{name:'منصة',overlay:'templates/platform@2x.png?v=2',W:1200,H:806,bg:'#f4f4f4',box:{x:56,y:0,w:1144,h:447},vis:{w:879,h:447},
      text:{size:39,color:'#121D33',right:1023,base:536,gap:58,width:945,justify:false}},
-  C:{name:'شركة',overlay:'templates/company@2x.png?v=2',W:1500,H:1002,bg:'#f3f3f3',box:{x:42,y:0,w:1419,h:556},
+  C:{name:'شركة',overlay:'templates/company@2x.png?v=2',W:1500,H:1002,bg:'#f3f3f3',box:{x:42,y:0,w:1419,h:556},vis:{w:1419,h:556},
      text:{size:52.5,color:'#0E1D39',right:1300,base:661,gap:72,width:1190,justify:true}}
 };
 let photo=null;            // الصورة (نسخة عمل)
+let BLUR=null;             // نسخة مضببة للخلفية لما الصورة تتصغر
+function makeBlur(img){ // تصغير متدرج ثم تكبير = تضبيب ناعم يشتغل على كل المتصفحات
+  let src=img,w=img.width,h=img.height;
+  while(w>96){w=Math.max(48,Math.round(w/2));h=Math.max(1,Math.round(img.height*w/img.width));
+    const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(src,0,0,w,h);src=c}
+  const t=document.createElement('canvas');t.width=24;t.height=Math.max(1,Math.round(24*img.height/img.width));
+  const tg=t.getContext('2d');tg.imageSmoothingQuality='high';tg.drawImage(src,0,0,t.width,t.height);return t}
 const ST={P:{zoom:1,ox:0,oy:0},C:{zoom:1,ox:0,oy:0}};
 
 function loadImg(src){return new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src})}
@@ -161,12 +168,15 @@ async function smartAlign(img,W,H){
 
 // ===== الصورة: الحجم، الحدود، التحريك =====
 function dims(k){const b=TPL[k].box,s=Math.max(b.w/photo.width,b.h/photo.height)*ST[k].zoom;return [photo.width*s,photo.height*s]}
-function clampSt(k){if(!photo)return;const b=TPL[k].box,[dw,dh]=dims(k),st=ST[k];
-  st.ox=Math.min(0,Math.max(b.w-dw,st.ox));st.oy=Math.min(0,Math.max(b.h-dh,st.oy))}
+// أصغر حجم = الصورة كاملة داخل المربع
+function zmin(k){const b=TPL[k].box,v=TPL[k].vis;return Math.min(v.w/photo.width,v.h/photo.height)/Math.max(b.w/photo.width,b.h/photo.height)}
+const lim=(v,len,d)=>d>=len?Math.min(0,Math.max(len-d,v)):Math.max(0,Math.min(len-d,v));
+function clampSt(k){if(!photo)return;const b=TPL[k].box,[dw,dh]=dims(k),st=ST[k];st.ox=lim(st.ox,b.w,dw);st.oy=lim(st.oy,b.h,dh)}
 function zoomAt(k,z,px,py){ // px,py داخل مربع الصورة
   if(!photo)return;const st=ST[k];const [dw0,dh0]=dims(k);const u=(px-st.ox)/dw0,v=(py-st.oy)/dh0;
-  st.zoom=Math.min(3,Math.max(1,z));const [dw,dh]=dims(k);st.ox=px-u*dw;st.oy=py-v*dh;clampSt(k);$('z'+k).value=Math.round(st.zoom*100)}
-async function centre(k){if(!photo)return;const b=TPL[k].box;ST[k].zoom=1;$('z'+k).value=100;
+  st.zoom=Math.min(3,Math.max(zmin(k),z));const [dw,dh]=dims(k);st.ox=px-u*dw;st.oy=py-v*dh;clampSt(k);$('z'+k).value=Math.round(st.zoom*100)}
+function whole(k){if(!photo)return;const v=TPL[k].vis,st=ST[k];st.zoom=zmin(k);const [dw,dh]=dims(k);st.ox=(v.w-dw)/2;st.oy=(v.h-dh)/2;$('z'+k).value=Math.round(st.zoom*100)}
+async function centre(k){if(!photo)return;const b=TPL[k].box;ST[k].zoom=1;$('z'+k).min=Math.floor(zmin(k)*100);$('z'+k).value=100;
   const al=await smartAlign(photo,b.w,b.h);const [dw,dh]=dims(k);ST[k].ox=(b.w-dw)*al.ax;ST[k].oy=(b.h-dh)*al.ay;clampSt(k)}
 
 // ===== النص: تقسيم السطور، التصغير، والتمديد (الكشيدة) لتصميم الشركة =====
@@ -223,7 +233,10 @@ const OUT=2; // الحفظ بضعف المقاس (دقة أعلى)
 function render(k,ctx=CTX[k],S=1){
   const t=TPL[k],b=t.box;ctx.setTransform(S,0,0,S,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
   ctx.fillStyle=t.bg;ctx.fillRect(0,0,t.W,t.H);
-  if(photo){const [dw,dh]=dims(k),st=ST[k];ctx.save();ctx.beginPath();ctx.rect(b.x,b.y,b.w,b.h);ctx.clip();ctx.drawImage(photo,b.x+st.ox,b.y+st.oy,dw,dh);ctx.restore()}
+  if(photo){const [dw,dh]=dims(k),st=ST[k];ctx.save();ctx.beginPath();ctx.rect(b.x,b.y,b.w,b.h);ctx.clip();
+    if(dw<b.w-0.5||dh<b.h-0.5){const sc=Math.max(b.w/BLUR.width,b.h/BLUR.height),bw=BLUR.width*sc,bh=BLUR.height*sc;
+      ctx.drawImage(BLUR,b.x+(b.w-bw)/2,b.y+(b.h-bh)/2,bw,bh);ctx.fillStyle='rgba(0,0,0,.12)';ctx.fillRect(b.x,b.y,b.w,b.h)}
+    ctx.drawImage(photo,b.x+st.ox,b.y+st.oy,dw,dh);ctx.restore()}
   else{ctx.fillStyle='#dfe4ec';ctx.fillRect(b.x,b.y,b.w,b.h);ctx.fillStyle='#9aa6ba';ctx.font=`800 ${Math.round(b.h*0.09)}px Th`;ctx.textAlign='center';ctx.direction='rtl';
     ctx.fillText('ارفع صورة',b.x+b.w/2-(k==='P'?120:0),b.y+b.h/2)}
   if(t.img)ctx.drawImage(t.img,0,0,t.W,t.H);
@@ -242,7 +255,7 @@ async function decode(file){
 async function setPhoto(file){
   if(!file||!file.type.startsWith('image/'))return;$('status').textContent='جاري تجهيز الصورة…';
   const img=await decode(file);if(!img){$('status').textContent='ما قدرناش نفتح الصورة هذه.';return}
-  photo=img;ANALYSIS=null;await centre('P');await centre('C');renderAll();
+  photo=img;ANALYSIS=null;BLUR=makeBlur(img);await centre('P');await centre('C');renderAll();
   ['sAll','sP','sC'].forEach(id=>$(id).disabled=false);$('status').textContent='';
 }
 $('file').onchange=e=>{setPhoto(e.target.files[0]);e.target.value=''};
@@ -266,6 +279,7 @@ for(const k of ['P','C']){
   cv.addEventListener('wheel',e=>{if(!photo)return;e.preventDefault();const [px,py]=toBox(e.clientX,e.clientY);zoomAt(k,ST[k].zoom*(e.deltaY<0?1.08:1/1.08),px,py);renderAll()},{passive:false});
   $('z'+k).addEventListener('input',e=>{const b=TPL[k].box;zoomAt(k,e.target.value/100,b.w/2,b.h/2);renderAll()});
   $('r'+k).onclick=async()=>{await centre(k);renderAll()};
+  $('f'+k).onclick=()=>{whole(k);renderAll()};
 }
 
 // ===== الحفظ =====
@@ -283,7 +297,7 @@ async function save(keys){
   $('status').textContent=isAndroid?`تم حفظ ${files.length} تصميم في الاستوديو (ألبوم التنزيلات Download).`:`تم حفظ ${files.length} تصميم.`;
 }
 $('sAll').onclick=()=>save(['P','C']);$('sP').onclick=()=>save(['P']);$('sC').onclick=()=>save(['C']);
-$('new').onclick=()=>{photo=null;ANALYSIS=null;$('title').value='';['sAll','sP','sC'].forEach(id=>$(id).disabled=true);$('status').textContent='';$('zP').value=100;$('zC').value=100;renderAll()};
+$('new').onclick=()=>{photo=null;BLUR=null;ANALYSIS=null;$('title').value='';['sAll','sP','sC'].forEach(id=>$(id).disabled=true);$('status').textContent='';$('zP').value=100;$('zC').value=100;renderAll()};
 
 // ===== البداية =====
 (async()=>{
