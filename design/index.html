@@ -62,7 +62,7 @@ canvas.drag{cursor:grabbing}
 <header>
   <h1>أداة التصميم</h1>
   <p>ارفع الصورة واكتب العنوان، والتصميم يطلع جاهز.</p>
-  <div class="by"><b>مهند الجعفري</b> <span>· الإصدار 3</span></div>
+  <div class="by"><b>مهند الجعفري</b> <span>· الإصدار 4</span></div>
 </header>
 <main>
   <section class="card">
@@ -82,14 +82,14 @@ canvas.drag{cursor:grabbing}
   <section class="card">
     <h2><span class="num">3</span> تصميم المنصة</h2>
     <div class="wrap"><canvas id="cvP" width="1200" height="806"></canvas></div>
-    <div class="tools"><span>الحجم</span><input type="range" id="zP" min="30" max="300" value="100"><button class="mini" id="fP" type="button">كاملة</button><button class="mini" id="rP" type="button">توسيط</button></div>
+    <div class="tools"><span>تكبير</span><input type="range" id="zP" min="100" max="300" value="100"><button class="mini" id="rP" type="button">توسيط</button></div>
   </section>
 
   <section class="card">
     <h2><span class="num">3</span> تصميم الشركة</h2>
     <div class="wrap"><canvas id="cvC" width="1500" height="1002"></canvas></div>
-    <div class="tools"><span>الحجم</span><input type="range" id="zC" min="30" max="300" value="100"><button class="mini" id="fC" type="button">كاملة</button><button class="mini" id="rC" type="button">توسيط</button></div>
-    <p class="hint">اسحب الصورة بإصبعك لتحريكها، وصغّرها أو كبّرها من الشريط. زر «كاملة» يبيّن الصورة كلها بدون قص.</p>
+    <div class="tools"><span>تكبير</span><input type="range" id="zC" min="100" max="300" value="100"><button class="mini" id="rC" type="button">توسيط</button></div>
+    <p class="hint">اسحب الصورة بإصبعك لتحريكها، وكبّرها من الشريط.</p>
   </section>
   <div class="status" id="status"></div>
 </main>
@@ -174,9 +174,9 @@ const lim=(v,len,d)=>d>=len?Math.min(0,Math.max(len-d,v)):Math.max(0,Math.min(le
 function clampSt(k){if(!photo)return;const b=TPL[k].box,[dw,dh]=dims(k),st=ST[k];st.ox=lim(st.ox,b.w,dw);st.oy=lim(st.oy,b.h,dh)}
 function zoomAt(k,z,px,py){ // px,py داخل مربع الصورة
   if(!photo)return;const st=ST[k];const [dw0,dh0]=dims(k);const u=(px-st.ox)/dw0,v=(py-st.oy)/dh0;
-  st.zoom=Math.min(3,Math.max(zmin(k),z));const [dw,dh]=dims(k);st.ox=px-u*dw;st.oy=py-v*dh;clampSt(k);$('z'+k).value=Math.round(st.zoom*100)}
+  st.zoom=Math.min(3,Math.max(1,z));const [dw,dh]=dims(k);st.ox=px-u*dw;st.oy=py-v*dh;clampSt(k);$('z'+k).value=Math.round(st.zoom*100)}
 function whole(k){if(!photo)return;const v=TPL[k].vis,st=ST[k];st.zoom=zmin(k);const [dw,dh]=dims(k);st.ox=(v.w-dw)/2;st.oy=(v.h-dh)/2;$('z'+k).value=Math.round(st.zoom*100)}
-async function centre(k){if(!photo)return;const b=TPL[k].box;ST[k].zoom=1;$('z'+k).min=Math.floor(zmin(k)*100);$('z'+k).value=100;
+async function centre(k){if(!photo)return;const b=TPL[k].box;ST[k].zoom=1;$('z'+k).value=100;
   const al=await smartAlign(photo,b.w,b.h);const [dw,dh]=dims(k);ST[k].ox=(b.w-dw)*al.ax;ST[k].oy=(b.h-dh)*al.ay;clampSt(k)}
 
 // ===== النص: تقسيم السطور، التصغير، والتمديد (الكشيدة) لتصميم الشركة =====
@@ -279,7 +279,6 @@ for(const k of ['P','C']){
   cv.addEventListener('wheel',e=>{if(!photo)return;e.preventDefault();const [px,py]=toBox(e.clientX,e.clientY);zoomAt(k,ST[k].zoom*(e.deltaY<0?1.08:1/1.08),px,py);renderAll()},{passive:false});
   $('z'+k).addEventListener('input',e=>{const b=TPL[k].box;zoomAt(k,e.target.value/100,b.w/2,b.h/2);renderAll()});
   $('r'+k).onclick=async()=>{await centre(k);renderAll()};
-  $('f'+k).onclick=()=>{whole(k);renderAll()};
 }
 
 // ===== الحفظ =====
