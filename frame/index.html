@@ -41,8 +41,9 @@ h2{margin:0 0 4px;font-size:21px;font-weight:900;color:var(--blue);display:flex;
 h2 .tag{font-size:13px;background:var(--red);color:#fff;border-radius:20px;padding:1px 10px}
 .hint{margin:0 0 12px;font-size:14px;color:var(--soft);font-weight:600}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
-.item{position:relative;border-radius:12px;overflow:hidden;background:#dfe4ec;aspect-ratio:3/2;cursor:pointer}
-.item img{width:100%;height:100%;object-fit:cover;display:block}
+.item{position:relative;border-radius:12px;overflow:hidden;background:#e4e8ef;aspect-ratio:1;cursor:pointer}
+.item img{width:100%;height:100%;object-fit:contain;display:block}
+.item .sz{position:absolute;right:6px;top:6px;background:var(--blue);color:#fff;font-size:12px;font-weight:800;border-radius:8px;padding:0 7px;direction:ltr}
 .item .dl{position:absolute;left:6px;bottom:6px;background:rgba(20,24,31,.72);color:#fff;font-size:12.5px;font-weight:800;border-radius:8px;padding:2px 8px}
 .empty{color:var(--soft);font-size:15px;font-weight:600;padding:14px 4px}
 .status{font-size:15px;font-weight:800;color:var(--blue);min-height:24px;margin-top:10px}
@@ -52,16 +53,36 @@ h2 .tag{font-size:13px;background:var(--red);color:#fff;border-radius:20px;paddi
 .frameprev figure{margin:0;text-align:center;font-size:13px;font-weight:700;color:var(--soft)}
 .frameprev img{height:70px;border-radius:8px;background:repeating-conic-gradient(#e7eaf0 0 25%,#fff 0 50%) 0/14px 14px;display:block}
 footer{text-align:center;font-size:13px;color:var(--soft);padding:10px}
+.num{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--blue);color:#fff;font-size:15px;font-weight:900}
+.sizes{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px;margin-top:8px}
+.sizes button{border:2px solid var(--line);background:#fff;border-radius:14px;padding:10px 6px 8px;cursor:pointer;font-family:Th,sans-serif;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--ink)}
+.sizes button i{display:block;height:30px;border:2.5px solid #9aa6ba;border-radius:4px;margin-bottom:4px}
+.sizes button i.auto{width:30px;border-style:dashed}
+.sizes button b{font-weight:900;font-size:15px}
+.sizes button small{font-size:12.5px;color:var(--soft);font-weight:600;line-height:1.3}
+.sizes button.on{border-color:var(--blue);background:#eef3fc;color:var(--blue)}
+.sizes button.on i{border-color:var(--blue)}
+@media(max-width:600px){
+  header::after{width:120px;height:56px;left:-30px;bottom:-30px}
+  header h1{font-size:25px}
+  .sizes{grid-template-columns:repeat(3,1fr);gap:6px}
+  .sizes button{padding:8px 4px 6px;border-radius:12px}
+  .sizes button i{height:24px;border-width:2px}.sizes button i.auto{width:24px}
+  .sizes button b{font-size:13.5px}.sizes button small{font-size:11px}
+  .save{padding:8px 10px}.save .row{gap:6px}
+  .save .btn{padding:9px 11px;font-size:14px;border-radius:10px}
+}
 </style>
 </head>
 <body>
 <header>
   <h1>أداة الفريمات</h1>
   <p>ارفع الصور، وتطلع بالفريمات على طول.</p>
-  <small style="position:relative;z-index:1;opacity:.7;font-size:12px">الإصدار 3</small>
+  <small style="position:relative;z-index:1;opacity:.7;font-size:12px">الإصدار 4</small>
 </header>
 <main>
   <section class="card">
+    <h2><span class="num">1</span> الصور</h2>
     <label class="drop" id="drop">
       <input id="files" type="file" accept="image/*" multiple hidden>
       <b>اضغط هنا لاختيار الصور</b>
@@ -71,12 +92,24 @@ footer{text-align:center;font-size:13px;color:var(--soft);padding:10px}
   </section>
 
   <section class="card">
-    <h2>فريم المنصة <span class="tag" id="cP">0</span></h2>
+    <h2><span class="num">2</span> المقاس</h2>
+    <div class="sizes" id="sizes">
+      <button data-k="auto" class="on"><i class="auto"></i><b>تلقائي</b><small>كل صورة حسب شكلها</small></button>
+      <button data-k="3:2"><i style="aspect-ratio:3/2"></i><b>الأصلي 3:2</b><small>منشورات عادية</small></button>
+      <button data-k="16:9"><i style="aspect-ratio:16/9"></i><b>عرضي 16:9</b><small>تويتر ويوتيوب</small></button>
+      <button data-k="1:1"><i style="aspect-ratio:1"></i><b>مربع 1:1</b><small>منشور مربع</small></button>
+      <button data-k="4:5"><i style="aspect-ratio:4/5"></i><b>طولي 4:5</b><small>فيسبوك وإنستغرام</small></button>
+      <button data-k="9:16"><i style="aspect-ratio:9/16"></i><b>ستوري 9:16</b><small>ستوري وريلز وحالة</small></button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">3</span> فريم المنصة <span class="tag" id="cP">0</span></h2>
     <div class="grid" id="gP"><div class="empty">ما فيش صور لحد الآن.</div></div>
   </section>
 
   <section class="card">
-    <h2>فريم الشركة <span class="tag" id="cC">0</span></h2>
+    <h2><span class="num">3</span> فريم الشركة <span class="tag" id="cC">0</span></h2>
     <div class="grid" id="gC"><div class="empty">ما فيش صور لحد الآن.</div></div>
   </section>
 
@@ -95,6 +128,10 @@ const FRAMES={
   C:{name:'شركة',land:'frames/company.png'}
 };
 const $=id=>document.getElementById(id);
+const SIZES={'3:2':{w:2400,h:1600},'16:9':{w:2400,h:1350},'1:1':{w:2160,h:2160},'4:5':{w:2160,h:2700},'9:16':{w:1440,h:2560}};
+let SIZE='auto',gen=0;
+function sizeFor(photo){if(SIZE!=='auto')return SIZE;const r=Math.log(photo.width/photo.height);let best='3:2',bd=1e9;
+  for(const k in SIZES){const d=Math.abs(r-Math.log(SIZES[k].w/SIZES[k].h));if(d<bd){bd=d;best=k}}return best}
 const items=[]; // {base, P:{blob,url}, C:{blob,url}}
 function loadImg(src){return new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src+'?v=1'})}
 async function loadFrames(){
@@ -154,37 +191,54 @@ async function smartAlign(photo,W,H){
   if(needY)return {ax:.5,ay:bestStart(rows,Math.round(aw*H/W))};
   return {ax:bestStart(cols,Math.round(ah*W/H)),ay:.5};
 }
-function compose(photo,frame,al){
-  const W=frame.naturalWidth,H=frame.naturalHeight;
+// الفريم يتكبّر على عرض الصورة ويتثبت تحت، بدون أي مط للشعار
+function drawFrame(g,frame,W,H,key){
+  const fw=frame.naturalWidth,fh=frame.naturalHeight,dh=fh*W/fw;
+  const lift=key==='9:16'?Math.round(H*0.12):0; // الستوري: نرفع الشعار فوق شريط الرد
+  g.drawImage(frame,0,H-dh-lift,W,dh);
+  if(lift>0){
+    const a=document.createElement('canvas');a.width=300;a.height=1;const ag=a.getContext('2d');ag.imageSmoothingQuality='high';ag.drawImage(frame,0,fh-3,fw,3,0,0,300,1);
+    const b=document.createElement('canvas');b.width=48;b.height=1;const bg=b.getContext('2d');bg.imageSmoothingQuality='high';bg.drawImage(a,0,0,48,1);
+    g.imageSmoothingEnabled=true;g.drawImage(b,0,0,48,1,0,H-lift-1,W,lift+1);
+  }
+}
+function compose(photo,frame,al,W,H,key){
   const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
   g.imageSmoothingQuality='high';
   const pw=photo.width,ph=photo.height;const s=Math.max(W/pw,H/ph);
   const dw=pw*s,dh=ph*s;const dx=(W-dw)*al.ax;const dy=(H-dh)*al.ay;
   g.fillStyle='#fff';g.fillRect(0,0,W,H);
-  g.drawImage(photo,dx,dy,dw,dh);g.drawImage(frame,0,0,W,H);
+  g.drawImage(photo,dx,dy,dw,dh);drawFrame(g,frame,W,H,key);
   return new Promise(r=>c.toBlob(b=>r(b),'image/jpeg',0.95));
 }
 function pickFrame(k){return FRAMES[k].L}
+let allFiles=[];
 async function addFiles(list){
   const files=[...list].filter(f=>f.type.startsWith('image/'));if(!files.length)return;
-  let n=0;
+  allFiles.push(...files);await processFiles(files);
+}
+async function processFiles(files){
+  const my=gen;let n=0;
   for(const f of files){
+    if(my!==gen)return;
     n++;$('status').textContent=`جاري تجهيز الصور… ${n} من ${files.length}`;
     const photo=await decode(f);if(!photo)continue;
-    const base=f.name.replace(/\.[^.]+$/,'');const it={base,file:f};
-    const F0=FRAMES.P.L||FRAMES.C.L;const al=F0?await smartAlign(photo,F0.naturalWidth,F0.naturalHeight):{ax:.5,ay:.5};it.al=al;
-    for(const k of ['P','C']){const fr=pickFrame(k,photo);if(!fr)continue;const b=await compose(photo,fr,al);it[k]={blob:b,url:URL.createObjectURL(b),name:`${base} - ${FRAMES[k].name}.jpg`}}
+    const key=sizeFor(photo),Z=SIZES[key];
+    const base=f.name.replace(/\.[^.]+$/,'');const it={base,file:f,key};
+    const al=await smartAlign(photo,Z.w,Z.h);it.al=al;
+    for(const k of ['P','C']){const fr=pickFrame(k);if(!fr)continue;const b=await compose(photo,fr,al,Z.w,Z.h,key);it[k]={blob:b,url:URL.createObjectURL(b),name:`${base} - ${FRAMES[k].name} - ${key.replace(':','x')}.jpg`}}
     if(photo.close)photo.close();
+    if(my!==gen){['P','C'].forEach(k=>it[k]&&URL.revokeObjectURL(it[k].url));return}
     items.push(it);render();
   }
-  $('status').textContent=`جاهزة: ${items.length} صورة.`;
+  if(my===gen)$('status').textContent=`جاهزة: ${items.length} صورة.`;
 }
 function render(){
   for(const k of ['P','C']){
     const g=$('g'+k);g.innerHTML='';
     const list=items.filter(i=>i[k]);
     if(!list.length){g.innerHTML='<div class="empty">ما فيش صور لحد الآن.</div>'}
-    for(const it of list){const d=document.createElement('div');d.className='item';d.innerHTML=`<img src="${it[k].url}" alt=""><span class="dl">حفظ</span>`;d.onclick=()=>save([it[k]]);g.appendChild(d)}
+    for(const it of list){const d=document.createElement('div');d.className='item';d.innerHTML=`<img src="${it[k].url}" alt=""><span class="sz">${it.key}</span><span class="dl">حفظ</span>`;d.onclick=()=>save([it[k]]);g.appendChild(d)}
     $('c'+k).textContent=list.length;
   }
   const has=items.length>0;['sAll','sP','sC','del'].forEach(id=>$(id).disabled=!has);
@@ -216,7 +270,12 @@ async function save(outs){
 $('sAll').onclick=()=>save(items.flatMap(i=>[i.P,i.C].filter(Boolean)));
 $('sP').onclick=()=>save(items.map(i=>i.P).filter(Boolean));
 $('sC').onclick=()=>save(items.map(i=>i.C).filter(Boolean));
-$('del').onclick=()=>{items.forEach(i=>['P','C'].forEach(k=>i[k]&&URL.revokeObjectURL(i[k].url)));items.length=0;render();$('status').textContent='تم حذف الصور، تقدر تضيف صور جديدة.';$('files').value=''};
+function clearItems(){gen++;items.forEach(i=>['P','C'].forEach(k=>i[k]&&URL.revokeObjectURL(i[k].url)));items.length=0;render()}
+$('del').onclick=()=>{clearItems();allFiles=[];$('status').textContent='تم حذف الصور، تقدر تضيف صور جديدة.';$('files').value=''};
+document.querySelectorAll('#sizes button').forEach(b=>b.onclick=async()=>{
+  if(SIZE===b.dataset.k)return;SIZE=b.dataset.k;
+  document.querySelectorAll('#sizes button').forEach(x=>x.classList.toggle('on',x===b));
+  if(!allFiles.length)return;clearItems();await processFiles(allFiles.slice())});
 $('files').onchange=async e=>{await addFiles(e.target.files);e.target.value=''};
 const dr=$('drop');['dragenter','dragover'].forEach(ev=>dr.addEventListener(ev,e=>{e.preventDefault();dr.classList.add('over')}));
 ['dragleave','drop'].forEach(ev=>dr.addEventListener(ev,e=>{e.preventDefault();dr.classList.remove('over')}));
