@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>أداة التصميم – أخبار الكهرباء</title>
+<link rel="manifest" href="manifest.webmanifest?v=1">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=1">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=1">
+<meta name="theme-color" content="#1A4697">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="أداة التصميم">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="application-name" content="أداة التصميم">
+<style>
+@font-face{font-family:Th;src:url(fonts/th-Medium.woff) format('woff');font-weight:500;font-display:swap}
+@font-face{font-family:Th;src:url(fonts/th-Bold.woff) format('woff');font-weight:600 700;font-display:swap}
+@font-face{font-family:Th;src:url(fonts/th-Black.woff) format('woff');font-weight:800 900;font-display:swap}
+@font-face{font-family:CairoB;src:url(fonts/cairo-black.woff) format('woff');font-weight:900;font-display:block}
+:root{--blue:#1A4697;--red:#EA2128;--ink:#14181F;--soft:#5B6372;--bg:#F2F3F6;--card:#fff;--line:#E1E5EC}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Th,system-ui,sans-serif;padding-bottom:110px}
+header{background:var(--blue);color:#fff;padding:22px 18px 26px;position:relative;overflow:hidden}
+header::after{content:"";position:absolute;left:-40px;bottom:-30px;width:260px;height:90px;background:var(--red);transform:skewY(-12deg)}
+header h1{margin:0;font-size:28px;font-weight:900;position:relative;z-index:1}
+header p{margin:6px 0 0;font-size:15.5px;font-weight:600;opacity:.92;max-width:640px;position:relative;z-index:1}
+.by{position:relative;z-index:1;margin-top:8px;font-size:13.5px;font-weight:600}.by b{font-weight:800}.by span{opacity:.65;font-size:12px}
+main{max-width:1000px;margin:0 auto;padding:18px 14px 30px}
+.card{background:var(--card);border-radius:18px;padding:18px;margin-bottom:16px;box-shadow:0 1px 3px rgba(20,24,31,.06)}
+h2{margin:0 0 10px;font-size:21px;font-weight:900;color:var(--blue);display:flex;align-items:center;gap:8px}
+.num{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--blue);color:#fff;font-size:15px;font-weight:900}
+.drop{display:block;border:2.5px dashed #b7c2d6;border-radius:16px;padding:20px 14px;text-align:center;cursor:pointer}
+.drop.over{border-color:var(--blue);background:#eef3fc}
+.drop b{display:block;font-size:19px;font-weight:900;color:var(--blue)}
+.drop span{font-size:14.5px;color:var(--soft);font-weight:600}
+textarea{width:100%;min-height:92px;resize:vertical;border:2px solid var(--line);border-radius:14px;padding:12px 14px;font:700 18px/1.6 Th,sans-serif;color:var(--ink);background:#fff}
+textarea:focus{outline:none;border-color:var(--blue)}
+.wrap{position:relative;border-radius:12px;overflow:hidden;background:#e4e8ef;line-height:0}
+canvas{width:100%;height:auto;display:block;touch-action:none;cursor:grab}
+canvas.drag{cursor:grabbing}
+.tools{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:14px;font-weight:700;color:var(--soft)}
+.tools input[type=range]{flex:1;accent-color:var(--blue)}
+.mini{border:0;border-radius:10px;padding:7px 12px;font:800 14px Th,sans-serif;background:#E8ECF4;color:var(--blue);cursor:pointer}
+.hint{margin:8px 0 0;font-size:13.5px;color:var(--soft);font-weight:600}
+.save{position:fixed;left:0;right:0;bottom:0;z-index:5;background:#fff;border-top:1px solid var(--line);padding:12px 14px;box-shadow:0 -4px 14px rgba(20,24,31,.08)}
+.save .row{max-width:1000px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.btn{border:0;border-radius:12px;padding:12px 16px;font:800 16px Th,sans-serif;cursor:pointer;color:#fff;background:var(--blue)}
+.btn.red{background:var(--red)}.btn.ghost{background:#E8ECF4;color:var(--blue)}
+.btn:disabled{opacity:.45;cursor:default}
+.status{font-size:14.5px;font-weight:800;color:var(--blue);min-height:22px;margin-top:8px}
+@media(max-width:600px){
+  header::after{width:120px;height:56px;left:-30px;bottom:-30px}
+  header h1{font-size:25px}
+  .card{padding:14px}
+  .save{padding:8px 10px}.save .row{gap:6px}
+  .btn{padding:9px 11px;font-size:14px;border-radius:10px}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>أداة التصميم</h1>
+  <p>ارفع الصورة واكتب العنوان، والتصميم يطلع جاهز.</p>
+  <div class="by"><b>مهند الجعفري</b> <span>· الإصدار 1</span></div>
+</header>
+<main>
+  <section class="card">
+    <h2><span class="num">1</span> الصورة</h2>
+    <label class="drop" id="drop">
+      <input id="file" type="file" accept="image/*" hidden>
+      <b>اضغط هنا لاختيار الصورة</b>
+      <span>تقدر تبدلها في أي وقت</span>
+    </label>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">2</span> العنوان</h2>
+    <textarea id="title" dir="rtl" placeholder="اكتب عنوان الخبر هنا…"></textarea>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">3</span> تصميم المنصة</h2>
+    <div class="wrap"><canvas id="cvP" width="1200" height="806"></canvas></div>
+    <div class="tools"><span>تكبير</span><input type="range" id="zP" min="100" max="300" value="100"><button class="mini" id="rP" type="button">توسيط</button></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">3</span> تصميم الشركة</h2>
+    <div class="wrap"><canvas id="cvC" width="1500" height="1002"></canvas></div>
+    <div class="tools"><span>تكبير</span><input type="range" id="zC" min="100" max="300" value="100"><button class="mini" id="rC" type="button">توسيط</button></div>
+    <p class="hint">اسحب الصورة بإصبعك لتحريكها، وكبّرها من الشريط.</p>
+  </section>
+  <div class="status" id="status"></div>
+</main>
+<div class="save">
+  <div class="row">
+    <button class="btn red" id="sAll" disabled>حفظ الكل (منصة + شركة)</button>
+    <button class="btn" id="sP" disabled>حفظ المنصة فقط</button>
+    <button class="btn" id="sC" disabled>حفظ الشركة فقط</button>
+    <button class="btn ghost" id="new">تصميم جديد</button>
+  </div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+// ===== إعدادات التصميمين (مقاسة من التصاميم الأصلية) =====
+const TPL={
+  P:{name:'منصة',overlay:'templates/platform.png?v=1',W:1200,H:806,bg:'#f4f4f4',box:{x:56,y:0,w:1144,h:447},
+     text:{size:39,color:'#121D33',right:1023,base:536,gap:58,width:945,justify:false}},
+  C:{name:'شركة',overlay:'templates/company.png?v=1',W:1500,H:1002,bg:'#f3f3f3',box:{x:42,y:0,w:1419,h:556},
+     text:{size:52.5,color:'#0E1D39',right:1300,base:661,gap:72,width:1190,justify:true}}
+};
+let photo=null;            // الصورة (نسخة عمل)
+const ST={P:{zoom:1,ox:0,oy:0},C:{zoom:1,ox:0,oy:0}};
+
+function loadImg(src){return new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src})}
+
+// ===== قص ذكي للبداية: يحط الوجوه والناس في الوسط =====
+function analyse(img){
+  const A=240,k=A/Math.max(img.width,img.height);
+  const aw=Math.max(8,Math.round(img.width*k)),ah=Math.max(8,Math.round(img.height*k));
+  const c=document.createElement('canvas');c.width=aw;c.height=ah;
+  const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0,aw,ah);
+  const d=g.getImageData(0,0,aw,ah).data,n=aw*ah;
+  const Y=new Float32Array(n),sk=new Float32Array(n),sat=new Float32Array(n);
+  for(let i=0;i<n;i++){const r=d[i*4],gg=d[i*4+1],b=d[i*4+2];const y=.299*r+.587*gg+.114*b;Y[i]=y;
+    const cb=128-.168736*r-.331264*gg+.5*b,cr=128+.5*r-.418688*gg-.081312*b;
+    const mx=Math.max(r,gg,b),mn=Math.min(r,gg,b),st=mx?(mx-mn)/mx:0;sat[i]=st;
+    sk[i]=(cb>=77&&cb<=125&&cr>=138&&cr<=173&&r-gg>=15&&r-b>=30&&b>=0.42*r&&st>=0.15&&st<=0.7&&y>40&&y<235)?1:0}
+  const I=new Float32Array((aw+1)*(ah+1));
+  for(let y=0;y<ah;y++){let row=0;for(let x=0;x<aw;x++){row+=sk[y*aw+x];I[(y+1)*(aw+1)+x+1]=I[y*(aw+1)+x+1]+row}}
+  const R=Math.max(2,Math.round(A/60)),score=new Float32Array(n);
+  for(let y=0;y<ah;y++)for(let x=0;x<aw;x++){
+    const x0=Math.max(0,x-R),x1=Math.min(aw,x+R+1),y0=Math.max(0,y-R),y1=Math.min(ah,y+R+1);
+    const dens=(I[y1*(aw+1)+x1]-I[y0*(aw+1)+x1]-I[y1*(aw+1)+x0]+I[y0*(aw+1)+x0])/((x1-x0)*(y1-y0));
+    const i=y*aw+x;const e=(x<aw-1?Math.abs(Y[i]-Y[i+1]):0)+(y<ah-1?Math.abs(Y[i]-Y[i+aw]):0);
+    score[i]=5*dens*dens+Math.min(1,e/60)+0.2*sat[i]}
+  return {aw,ah,score,canvas:c};
+}
+async function faceBoxes(canvas){try{if(!('FaceDetector' in window))return [];const fd=new FaceDetector({fastMode:true,maxDetectedFaces:12});return (await fd.detect(canvas)).map(f=>f.boundingBox)}catch(e){return []}}
+function bestStart(profile,win){
+  const L=profile.length;if(win>=L)return 0.5;const span=L-win;let best=-1,bi=0;const edge=Math.max(1,Math.round(win*0.08));
+  for(let s0=0;s0<=span;s0++){let t=0;for(let j=0;j<win;j++){const w=(j<edge||j>=win-edge)?0.4:1;t+=profile[s0+j]*w}
+    t*=1-0.12*Math.abs(s0/span-0.5)*2;if(t>best){best=t;bi=s0}}
+  return bi/span;
+}
+let ANALYSIS=null;
+async function smartAlign(img,W,H){
+  const pw=img.width,ph=img.height,s=Math.max(W/pw,H/ph);
+  const needY=ph*s-H>1,needX=pw*s-W>1;if(!needX&&!needY)return {ax:.5,ay:.5};
+  if(!ANALYSIS){const a=analyse(img);const rows=new Float32Array(a.ah),cols=new Float32Array(a.aw);
+    for(let y=0;y<a.ah;y++)for(let x=0;x<a.aw;x++){const v=a.score[y*a.aw+x];rows[y]+=v;cols[x]+=v}
+    for(const b of await faceBoxes(a.canvas)){
+      for(let y=Math.max(0,Math.floor(b.y));y<Math.min(a.ah,Math.ceil(b.y+b.height*1.6));y++)rows[y]+=40*b.width;
+      for(let x=Math.max(0,Math.floor(b.x));x<Math.min(a.aw,Math.ceil(b.x+b.width));x++)cols[x]+=40*b.height}
+    ANALYSIS={aw:a.aw,ah:a.ah,rows,cols}}
+  const A=ANALYSIS;
+  if(needY)return {ax:.5,ay:bestStart(A.rows,Math.round(A.aw*H/W))};
+  return {ax:bestStart(A.cols,Math.round(A.ah*W/H)),ay:.5};
+}
+
+// ===== الصورة: الحجم، الحدود، التحريك =====
+function dims(k){const b=TPL[k].box,s=Math.max(b.w/photo.width,b.h/photo.height)*ST[k].zoom;return [photo.width*s,photo.height*s]}
+function clampSt(k){if(!photo)return;const b=TPL[k].box,[dw,dh]=dims(k),st=ST[k];
+  st.ox=Math.min(0,Math.max(b.w-dw,st.ox));st.oy=Math.min(0,Math.max(b.h-dh,st.oy))}
+function zoomAt(k,z,px,py){ // px,py داخل مربع الصورة
+  if(!photo)return;const st=ST[k];const [dw0,dh0]=dims(k);const u=(px-st.ox)/dw0,v=(py-st.oy)/dh0;
+  st.zoom=Math.min(3,Math.max(1,z));const [dw,dh]=dims(k);st.ox=px-u*dw;st.oy=py-v*dh;clampSt(k);$('z'+k).value=Math.round(st.zoom*100)}
+async function centre(k){if(!photo)return;const b=TPL[k].box;ST[k].zoom=1;$('z'+k).value=100;
+  const al=await smartAlign(photo,b.w,b.h);const [dw,dh]=dims(k);ST[k].ox=(b.w-dw)*al.ax;ST[k].oy=(b.h-dh)*al.ay;clampSt(k)}
+
+// ===== النص: تقسيم السطور، التصغير، والتمديد (الكشيدة) لتصميم الشركة =====
+const NOJOIN='اأإآٱدذرزوؤةىء';
+const isAr=c=>/[\u0620-\u064A\u0671-\u06D3\u06FA-\u06FC]/.test(c);
+function canKashida(w,i){const a=w[i],b=w[i+1];if(!isAr(a)||!isAr(b))return false;if(NOJOIN.includes(a)||b==='ء')return false;
+  if(a==='ل'&&'اأإآٱ'.includes(b))return false;if(a==='ـ'||b==='ـ')return false;return true}
+// أولوية مكان الكشيدة: بعد السين وأخواتها، ثم قبل الألف، ثم قبل الحرف الأخير
+function kashidaPos(w){let best=-1,bp=0;
+  for(let i=0;i<w.length-1;i++){if(!canKashida(w,i))continue;
+    let p=1;if('سشصض'.includes(w[i]))p=4;else if('اأإآ'.includes(w[i+1]))p=3;else if(i===w.length-2)p=2;
+    if(p>bp){bp=p;best=i}}
+  return [best,bp]}
+function breakLines(ctx,words,maxW){const lines=[];let cur=[];
+  for(const w of words){const t=cur.concat(w).join(' ');if(cur.length&&ctx.measureText(t).width>maxW){lines.push(cur);cur=[w]}else cur.push(w)}
+  if(cur.length)lines.push(cur);return lines}
+function layout(ctx,T,words){
+  for(let sc=1;sc>=0.6;sc-=0.02){ctx.font=`900 ${T.size*sc}px CairoB`;const lines=breakLines(ctx,words,T.width);
+    if(lines.length<=(sc>0.81?2:3))return {sc,lines}}
+  ctx.font=`900 ${T.size*0.6}px CairoB`;return {sc:0.6,lines:breakLines(ctx,words,T.width)}
+}
+function drawJustified(ctx,words,right,y,target){
+  const sp=ctx.measureText(' ').width;const w=words.slice();
+  const meas=()=>w.map(x=>ctx.measureText(x).width);let ws=meas();
+  const nat=()=>ws.reduce((a,b)=>a+b,0)+sp*(w.length-1);let extra=target-nat();
+  const tw=ctx.measureText('ـ').width;
+  if(extra>=2*tw){let n=Math.floor(extra/tw);
+    const cand=[];w.forEach((x,i)=>{const [p,pr]=kashidaPos(x);if(p>=0)cand.push([i,p,pr])});
+    // الكلمات الأخيرة في السطر اللي فيها مكان كشيدة جيد (بعد السين أو قبل الألف) أولاً
+    cand.sort((a,b)=>((b[2]>=3)-(a[2]>=3))||b[0]-a[0]);
+    if(cand.length&&n>0){const k=Math.min(cand.length,Math.max(1,Math.ceil(n/4)));const per=Math.floor(n/k),rem=n%k;
+      for(let j=0;j<k;j++){const [i,p]=cand[j];const c=per+(j<rem?1:0);w[i]=w[i].slice(0,p+1)+'ـ'.repeat(c)+w[i].slice(p+1)}
+      ws=meas();
+      while(nat()>target){let bi=-1,bc=0;w.forEach((x,i)=>{const c=(x.match(/ـ/g)||[]).length;if(c>bc){bc=c;bi=i}});if(bi<0)break;w[bi]=w[bi].replace('ـ','');ws=meas()}}
+  }
+  extra=target-nat();
+  const gap=w.length>1?sp+Math.max(0,extra)/(w.length-1):sp;let x=right;
+  w.forEach((t,i)=>{ctx.fillText(t,x,y);x-=ws[i]+gap});
+}
+function drawText(ctx,k,text){
+  const T=TPL[k].text;let words=text.replace(/\s+/g,' ').trim().split(' ').filter(Boolean);let ph=false;
+  if(!words.length){words='عنوان الخبر يظهر هنا'.split(' ');ph=true}
+  const {sc,lines}=layout(ctx,T,words);const size=T.size*sc;ctx.font=`900 ${size}px CairoB`;
+  ctx.fillStyle=ph?'#c9ced8':T.color;ctx.direction='rtl';ctx.textAlign='right';ctx.textBaseline='alphabetic';
+  const base=T.base-0.75*T.size*(1-sc),gap=T.gap*sc;
+  lines.forEach((ws,i)=>{const y=base+i*gap,line=ws.join(' ');
+    if(T.justify&&ws.length>1&&(i<lines.length-1||ctx.measureText(line).width>=0.75*T.width))drawJustified(ctx,ws,T.right,y,T.width);
+    else ctx.fillText(line,T.right,y)});
+}
+
+// ===== الرسم =====
+const CTX={P:$('cvP').getContext('2d'),C:$('cvC').getContext('2d')};
+function render(k){
+  const t=TPL[k],ctx=CTX[k],b=t.box;ctx.imageSmoothingQuality='high';
+  ctx.fillStyle=t.bg;ctx.fillRect(0,0,t.W,t.H);
+  if(photo){const [dw,dh]=dims(k),st=ST[k];ctx.save();ctx.beginPath();ctx.rect(b.x,b.y,b.w,b.h);ctx.clip();ctx.drawImage(photo,b.x+st.ox,b.y+st.oy,dw,dh);ctx.restore()}
+  else{ctx.fillStyle='#dfe4ec';ctx.fillRect(b.x,b.y,b.w,b.h);ctx.fillStyle='#9aa6ba';ctx.font=`800 ${Math.round(b.h*0.09)}px Th`;ctx.textAlign='center';ctx.direction='rtl';
+    ctx.fillText('ارفع صورة',b.x+b.w/2-(k==='P'?120:0),b.y+b.h/2)}
+  if(t.img)ctx.drawImage(t.img,0,0,t.W,t.H);
+  drawText(ctx,k,$('title').value);
+}
+let raf=0;function renderAll(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;render('P');render('C')})}
+
+// ===== رفع الصورة =====
+async function decode(file){
+  let bmp;try{bmp=await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){const u=URL.createObjectURL(file);bmp=await loadImg(u)}
+  if(!bmp)return null;const MAX=3200,s=Math.min(1,MAX/Math.max(bmp.width,bmp.height));
+  if(s===1)return bmp;
+  const c=document.createElement('canvas');c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);
+  const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(bmp,0,0,c.width,c.height);if(bmp.close)bmp.close();return c;
+}
+async function setPhoto(file){
+  if(!file||!file.type.startsWith('image/'))return;$('status').textContent='جاري تجهيز الصورة…';
+  const img=await decode(file);if(!img){$('status').textContent='ما قدرناش نفتح الصورة هذه.';return}
+  photo=img;ANALYSIS=null;await centre('P');await centre('C');renderAll();
+  ['sAll','sP','sC'].forEach(id=>$(id).disabled=false);$('status').textContent='';
+}
+$('file').onchange=e=>{setPhoto(e.target.files[0]);e.target.value=''};
+const dr=$('drop');['dragenter','dragover'].forEach(ev=>dr.addEventListener(ev,e=>{e.preventDefault();dr.classList.add('over')}));
+['dragleave','drop'].forEach(ev=>dr.addEventListener(ev,e=>{e.preventDefault();dr.classList.remove('over')}));
+dr.addEventListener('drop',e=>setPhoto(e.dataTransfer.files[0]));
+$('title').addEventListener('input',renderAll);
+
+// ===== التحريك بالإصبع / الماوس، والتكبير =====
+for(const k of ['P','C']){
+  const cv=$('cv'+k),pts=new Map();let pinch=null;
+  const toBox=(cx,cy)=>{const r=cv.getBoundingClientRect(),s=cv.width/r.width;return [(cx-r.left)*s-TPL[k].box.x,(cy-r.top)*s-TPL[k].box.y,s]};
+  cv.addEventListener('pointerdown',e=>{if(!photo){$('file').click();return}cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});cv.classList.add('drag');
+    if(pts.size===2){const [a,b]=[...pts.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),z:ST[k].zoom}}});
+  cv.addEventListener('pointermove',e=>{if(!photo||!pts.has(e.pointerId))return;const prev=pts.get(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pts.size===1){const s=cv.width/cv.getBoundingClientRect().width;ST[k].ox+=(e.clientX-prev.x)*s;ST[k].oy+=(e.clientY-prev.y)*s;clampSt(k)}
+    else if(pts.size===2&&pinch){const [a,b]=[...pts.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);const [px,py]=toBox((a.x+b.x)/2,(a.y+b.y)/2);zoomAt(k,pinch.z*d/pinch.d,px,py)}
+    renderAll()});
+  const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null;if(!pts.size)cv.classList.remove('drag')};
+  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+  cv.addEventListener('wheel',e=>{if(!photo)return;e.preventDefault();const [px,py]=toBox(e.clientX,e.clientY);zoomAt(k,ST[k].zoom*(e.deltaY<0?1.08:1/1.08),px,py);renderAll()},{passive:false});
+  $('z'+k).addEventListener('input',e=>{const b=TPL[k].box;zoomAt(k,e.target.value/100,b.w/2,b.h/2);renderAll()});
+  $('r'+k).onclick=async()=>{await centre(k);renderAll()};
+}
+
+// ===== الحفظ =====
+const isAndroid=/Android/i.test(navigator.userAgent)||(navigator.userAgentData&&navigator.userAgentData.platform==='Android')||(/Linux (arm|aarch)/i.test(navigator.platform||'')&&navigator.maxTouchPoints>0);
+const isIOS=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform));
+function baseName(){const t=$('title').value.replace(/[\\/:*?"<>|\n\r]+/g,' ').trim().split(/\s+/).slice(0,6).join(' ');return t||'تصميم'}
+function blobOf(k){return new Promise(r=>{render(k);$('cv'+k).toBlob(b=>r(b),'image/jpeg',0.95)})}
+function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+async function save(keys){
+  if(!photo)return;const files=[];
+  for(const k of keys){const b=await blobOf(k);files.push(new File([b],`${baseName()} - ${TPL[k].name}.jpg`,{type:'image/jpeg'}))}
+  if(isIOS&&navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files});return}catch(e){if(e.name==='AbortError')return}}
+  for(const f of files){dl(f,f.name);await new Promise(r=>setTimeout(r,600))}
+  $('status').textContent=isAndroid?`تم حفظ ${files.length} تصميم في الاستوديو (ألبوم التنزيلات Download).`:`تم حفظ ${files.length} تصميم.`;
+}
+$('sAll').onclick=()=>save(['P','C']);$('sP').onclick=()=>save(['P']);$('sC').onclick=()=>save(['C']);
+$('new').onclick=()=>{photo=null;ANALYSIS=null;$('title').value='';['sAll','sP','sC'].forEach(id=>$(id).disabled=true);$('status').textContent='';$('zP').value=100;$('zC').value=100;renderAll()};
+
+// ===== البداية =====
+(async()=>{
+  TPL.P.img=await loadImg(TPL.P.overlay);TPL.C.img=await loadImg(TPL.C.overlay);
+  try{await document.fonts.load('900 40px CairoB','عنوان');await document.fonts.load('800 40px Th','ارفع')}catch(e){}
+  renderAll();
+})();
+</script>
+</body>
+</html>
